@@ -5,19 +5,19 @@ import { redirect } from 'next/navigation';
 import { revalidatePath } from 'next/cache';
 import { createClient } from '@supabase/supabase-js';
 import type { Action, Currency, Market } from '@/lib/types';
+import { isAuthed, sessionToken } from '@/lib/auth';
 
 function makeClient() {
     return createClient(
         process.env.NEXT_PUBLIC_SUPABASE_URL!,
-        process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
+        process.env.SUPABASE_SERVICE_ROLE_KEY!,
+        { auth: { persistSession: false, autoRefreshToken: false } }
     );
 }
 
 async function requireAuth() {
     const cookieStore = await cookies();
-    const token = cookieStore.get('auth_token')?.value;
-    if (!token) return false;
-    return true;
+    return isAuthed(cookieStore.get('auth_token')?.value);
 }
 
 export async function login(formData: FormData) {
@@ -29,7 +29,7 @@ export async function login(formData: FormData) {
         password === process.env.APP_PASSWORD
     ) {
         const cookieStore = await cookies();
-        cookieStore.set('auth_token', 'authenticated', {
+        cookieStore.set('auth_token', await sessionToken(), {
             maxAge: 365 * 24 * 60 * 60, // 1 year
             path: '/',
             httpOnly: true,

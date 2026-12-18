@@ -1,11 +1,12 @@
 import DashboardManager from '@/components/DashboardManager';
-import { supabase } from '@/lib/supabase';
+import { makeServerClient } from '@/lib/supabase';
 import { buildLatestPriceMap, computePositions, summarizePositions, FX_TICKER_NAME } from '@/lib/portfolio';
 import type { DailyPrice, PortfolioHistoryRow, Transaction, DashboardData } from '@/lib/types';
 
 export const dynamic = 'force-dynamic';
 
 async function getDashboardData(): Promise<DashboardData> {
+  const supabase = makeServerClient();
     const [txRes, priceRes, histRes] = await Promise.all([
         supabase.from('asset_transactions').select('*').order('trade_date', { ascending: false }),
         supabase.from('asset_daily_prices').select('*').order('date', { ascending: false }).limit(2000),

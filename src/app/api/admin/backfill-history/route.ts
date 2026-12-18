@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { cookies } from 'next/headers';
+import { isAuthed } from '@/lib/auth';
 import { createClient } from '@supabase/supabase-js';
 import { fetchHistorical, fetchHistoricalFx } from '@/lib/quotes';
 import { FX_TICKER_NAME } from '@/lib/portfolio';
@@ -11,7 +12,8 @@ export const maxDuration = 300;
 function makeClient() {
     return createClient(
         process.env.NEXT_PUBLIC_SUPABASE_URL!,
-        process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
+        process.env.SUPABASE_SERVICE_ROLE_KEY!,
+        { auth: { persistSession: false, autoRefreshToken: false } }
     );
 }
 
@@ -39,7 +41,7 @@ function* eachDate(from: string, to: string) {
  */
 export async function POST() {
     const cookieStore = await cookies();
-    if (!cookieStore.get('auth_token')?.value) {
+    if (!(await isAuthed(cookieStore.get('auth_token')?.value))) {
         return NextResponse.json({ error: 'unauthorized' }, { status: 401 });
     }
 

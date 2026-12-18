@@ -1,7 +1,8 @@
 import { NextResponse } from 'next/server'
 import type { NextRequest } from 'next/server'
+import { isAuthed } from '@/lib/auth'
 
-export function proxy(request: NextRequest) {
+export async function proxy(request: NextRequest) {
     const path = request.nextUrl.pathname;
 
     const isPublicPath =
@@ -13,7 +14,7 @@ export function proxy(request: NextRequest) {
         path === '/apple-touch-icon.png' ||
         path === '/favicon.ico';
 
-    const token = request.cookies.get('auth_token')?.value;
+    const token = (await isAuthed(request.cookies.get('auth_token')?.value)) ? 'ok' : undefined;
 
     if (!isPublicPath && !token) {
         return NextResponse.redirect(new URL('/login', request.nextUrl));
